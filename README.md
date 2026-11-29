@@ -1,0 +1,87 @@
+# Kandinsky Upscaler
+
+<p align="center">
+  <img src="Design/screenshot.webp" width="646" alt="The Kandinsky Upscaler window: an image drop area, the Factor, Final size, Creativity and Save as settings, the model files folder, and the Upscale button">
+</p>
+
+A macOS app (Apple Silicon, macOS 14+) that upscales images ×2 or ×4 with
+[Kandinsky ImageSR 2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab, a 4.5B
+one-step diffusion super-resolution model. It runs on a ComfyUI engine bundled inside the app, with the
+[ComfyUI-KSR-Unofficial](https://github.com/the-aSak/ComfyUI-KSR-Unofficial) nodes, on the Mac's GPU.
+
+This is an independent app, not affiliated with or endorsed by Kandinsky Lab. All credit for the model
+goes to Kandinsky Lab.
+
+## Use
+
+1. **Images**: drop images (or a folder of them) on the window, use **Add…** (⌘O), or open them with the
+   app from Finder (Open With, or drop them on the Dock icon). PNG, JPEG, HEIC, TIFF, WebP and BMP work.
+   Images can be added while others are being upscaled.
+2. **Settings**:
+   - **Factor**: ×2 or ×4, the two factors the model ships calibrated settings for.
+   - **Final size**: Full Size, 2048, or Custom. With 2048 or a custom number, the upscaled image is
+     scaled down (Lanczos) so its long side is that many pixels before it is saved, and the size is
+     added to the name (`<name> upscaled 4x 2048px.png`). A result already that small is not
+     enlarged. The full upscale is still made first, so memory and time are the same.
+   - **Creativity**: 0–8, the model's calibrated presets. 4 is the model's default; lower stays closer to
+     the original, higher invents more detail.
+   - **Save as**: PNG (lossless) or JPEG (quality 95). The result is saved next to the original as
+     `<name> upscaled 4x.png` (a number is added if the name is taken). Transparency, the colour
+     profile, EXIF and the print size are kept. An image with transparency is always saved as PNG.
+3. **Model files**: choose a folder. The two files are downloaded there on first use (about 10.6 GB),
+   in a ComfyUI layout, so an existing ComfyUI `models` folder works as-is:
+
+   | File | Size | From |
+   |---|---|---|
+   | `diffusion_models/kandinsky_imagesr_2.0.safetensors` | 10.25 GB | [hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial](https://huggingface.co/hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial) |
+   | `vae/ae.safetensors` (FLUX.1 VAE) | 335 MB | [Comfy-Org/Lumina-Image-2](https://huggingface.co/Comfy-Org/Lumina-Image-2) |
+
+   The VAE is the FLUX.1 VAE that Kandinsky ImageSR ships with. Black Forest Labs' own copy needs a
+   Hugging Face login; Comfy-Org's copy is the identical file (same SHA-256) and needs none.
+4. **Upscale**: images are upscaled from the top of the list. A failed image is marked with the reason
+   and the run goes on. Finished images show buttons to open the result or show it in Finder.
+
+## Build
+
+Requires Xcode (or the Command Line Tools), [`uv`](https://docs.astral.sh/uv/) and git.
+
+```bash
+./scripts/build_app.sh       # builds build/Kandinsky Upscaler.app
+./scripts/make_dmg.sh        # optional: build/Kandinsky-Upscaler-<version>.dmg
+```
+
+The first build downloads about 1 GB: `scripts/build_engine.sh` stages the engine in
+`build/engine-stage` (delete it to stage again):
+
+- a standalone Python 3.13 (fetched by `uv`), with PyTorch 2.15.0, ComfyUI's requirements and
+  pillow-heif (HEIC input);
+- [ComfyUI](https://github.com/Comfy-Org/ComfyUI) at a pinned commit (0.45.0 plus a few commits);
+- [ComfyUI-KSR-Unofficial](https://github.com/the-aSak/ComfyUI-KSR-Unofficial) at a pinned commit, with one
+  patch from `engine_patches/` (applied by `scripts/patch_engine.sh`): the node VAE-encodes and decodes
+  8 tiles per call, but on Apple GPUs the VAE's attention for 8 tiles is a tensor of more than INT_MAX
+  elements, which MPSGraph refuses ("MPSGraph does not support tensor dims larger than INT_MAX"; any
+  image of more than 7 tiles failed). The patch uses 2 tiles per call on Apple GPUs.
+
+## How it works
+
+The bundled ComfyUI runs headless on a free localhost port. Each image is one run of this graph:
+Load Image From Path → Kandinsky ImageSR Upscale (with the model loader and the FLUX.1 VAE) → Save
+Image To Path. The image is cut into tiles that are 1024 px at output size; each tile is VAE-encoded,
+corrected in one transformer step and decoded, and the tiles are blended with Hanning windows. The
+model is deterministic: the same image and settings give the same result. The engine stays loaded for
+five minutes after a run, then stops. Only one copy of the app runs at a time.
+
+Small text turns into plausible but wrong letters, the usual failure of generative upscalers. Don't
+use it where small print has to be exact.
+
+## License
+
+The app's own code is under the [MIT License](LICENSE). The built app bundles ComfyUI (GPL-3.0),
+ComfyUI-KSR-Unofficial (MIT, with Apache-2.0 parts), PyTorch (BSD-3-Clause), Python (PSF License) and
+the Python packages ComfyUI installs, each under its own licence. Their licence texts are in the app,
+in `Contents/Resources/Licenses`, with `THIRD-PARTY-NOTICES.txt` listing each part, its licence and
+where its source is (the DMG carries a copy of the notices). `scripts/collect_licenses.sh` gathers them
+at build time; it downloads the bundled Python's licence texts once (about 60 MB), and the few texts
+that packages leave out of their wheels are kept in `ThirdPartyLicenses/`. The model files are not part of the
+app; Kandinsky ImageSR 2.0 is MIT-licensed by Kandinsky Lab, and the FLUX.1 VAE is Apache-2.0 by
+Black Forest Labs.
