@@ -73,10 +73,11 @@ for path in sorted(paths):
 EOF2
 
 # --- ComfyUI and the Kandinsky ImageSR nodes
-KSR="$STAGE/ComfyUI/custom_nodes/ComfyUI-KSR-Unofficial"
-mkdir -p "$OUT/ComfyUI" "$OUT/ComfyUI-KSR-Unofficial"
+KSR="$STAGE/ComfyUI/custom_nodes/ComfyUI-KandinskySR"
+mkdir -p "$OUT/ComfyUI" "$OUT/ComfyUI-KandinskySR"
 cp "$STAGE/ComfyUI/LICENSE" "$OUT/ComfyUI/LICENSE"
-cp "$KSR/LICENSE" "$KSR/LICENSE-APACHE-2.0" "$KSR/NOTICE.md" "$OUT/ComfyUI-KSR-Unofficial/"
+cp "$KSR/LICENSE" "$KSR/LICENSE-MIT" "$KSR/NOTICE" "$OUT/ComfyUI-KandinskySR/"
+KSR_VERSION="$(sed -nE 's/^version = "(.*)"/\1/p' "$KSR/pyproject.toml")"
 INT8="$STAGE/ComfyUI/custom_nodes/ComfyUI-AppleSilicon-int8-Fast"
 mkdir -p "$OUT/ComfyUI-AppleSilicon-int8-Fast"
 cp "$INT8/LICENSE" "$OUT/ComfyUI-AppleSilicon-int8-Fast/LICENSE"
@@ -84,7 +85,7 @@ INT8_VERSION="$(sed -nE 's/^version = "(.*)"/\1/p' "$INT8/pyproject.toml")"
 
 # --- Python packages (written by the engine's own Python, which knows what is installed)
 packages="$("$PY" -I -B scripts/collect_licenses.py "$OUT" ThirdPartyLicenses \
-    "$KSR/LICENSE-APACHE-2.0" "$STAGE/ComfyUI/LICENSE")"
+    ThirdPartyLicenses/Apache-2.0.txt "$STAGE/ComfyUI/LICENSE")"
 
 COMFY_VERSION="$(sed -nE 's/^__version__ = "(.*)"/\1/p' "$STAGE/ComfyUI/comfyui_version.py")"
 python_libs="$(cd "$OUT/Python" && ls LICENSE.* | sed -E 's/^LICENSE\.(.*)\.txt$/\1/' | grep -v '^cpython$' | paste -sd ',' - | sed 's/,/, /g' | fold -s -w 90 | sed 's/^/    /')"
@@ -108,11 +109,11 @@ ComfyUI $COMFY_VERSION  (GPL-3.0)
     Its source is also in the app, unchanged (without its tests): Contents/Resources/Engine/ComfyUI
     Licence text: Licenses/ComfyUI/LICENSE
 
-ComfyUI-KSR-Unofficial  (MIT, with Apache-2.0 parts)
+ComfyUI-KandinskySR $KSR_VERSION  (GPL-3.0, with MIT parts from Kandinsky Lab's code)
     Source: ${KSR_REPO%.git}/tree/$KSR_COMMIT
-    Changed by this app with one patch (engine_patches/ in the app's source): the VAE handles
-    2 tiles per call on Apple GPUs instead of 8.
-    Licence texts: Licenses/ComfyUI-KSR-Unofficial/ (LICENSE, LICENSE-APACHE-2.0, NOTICE.md)
+    Its source is also in the app, unchanged (without its tests, tools, examples and README
+    media): Contents/Resources/Engine/ComfyUI/custom_nodes/ComfyUI-KandinskySR
+    Licence texts: Licenses/ComfyUI-KandinskySR/ (LICENSE, LICENSE-MIT, NOTICE)
 
 ComfyUI-AppleSilicon-int8-Fast $INT8_VERSION  (MIT)
     Source: ${INT8_REPO%.git}/tree/$INT8_COMMIT
@@ -130,10 +131,10 @@ $python_libs
 
 GPL-3.0 PARTS
 
-ComfyUI, comfyui-frontend-package and comfyui-embedded-docs are under the GNU General Public
-License, version 3 (Licenses/ComfyUI/LICENSE). Their source is at the addresses listed for them.
-ComfyUI's is also in the app, unchanged; the two packages are included as installed from
-PyPI, unchanged.
+ComfyUI, ComfyUI-KandinskySR, comfyui-frontend-package and comfyui-embedded-docs are under the
+GNU General Public License, version 3 (Licenses/ComfyUI/LICENSE). Their source is at the addresses
+listed for them. ComfyUI's and ComfyUI-KandinskySR's are also in the app, unchanged; the two
+packages are included as installed from PyPI, unchanged.
 
 
 EOF

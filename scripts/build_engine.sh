@@ -3,8 +3,7 @@
 #   - a standalone Python 3.13 (python-build-standalone, fetched by uv)
 #   - PyTorch (pinned below), ComfyUI's requirements and pillow-heif (HEIC input)
 #   - ComfyUI (without models, outputs or other custom nodes)
-#   - the ComfyUI-KSR-Unofficial nodes (Kandinsky ImageSR 2.0), with this app's patch from
-#     engine_patches/ (fewer tiles per VAE call on Apple GPUs; see scripts/patch_engine.sh)
+#   - the ComfyUI-KandinskySR nodes (Kandinsky ImageSR 2.0, with int8 ConvRot model files)
 #   - the ComfyUI-AppleSilicon-int8-Fast node (Metal kernels and memory handling for Apple
 #     Silicon) and its requirements
 # ComfyUI and the nodes are downloaded from GitHub at the commits pinned below, so no local
@@ -17,11 +16,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Sources, pinned to the commits the app was tested with: ComfyUI 0.46.4,
-# ComfyUI-KSR-Unofficial 0.1.0 and int8-Fast 1.4.0.
+# ComfyUI-KandinskySR 1.0.0 (main, with its sample media) and int8-Fast 1.4.0.
 COMFY_REPO="https://github.com/Comfy-Org/ComfyUI.git"
 COMFY_COMMIT="4fcb66254e833ef1f22a81f8bcdd033b57579618"
-KSR_REPO="https://github.com/the-aSak/ComfyUI-KSR-Unofficial.git"
-KSR_COMMIT="33c2ed97064cd7333989d6f27d7eea0e13b0249a"
+KSR_REPO="https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR.git"
+KSR_COMMIT="a5ab693585df5d53686057f3edf5aae8bcbe66a1"
 INT8_REPO="https://github.com/Illuminus7/ComfyUI-AppleSilicon-int8-Fast.git"
 INT8_COMMIT="4e0bb13b7d7ebb7f1564c3e316e77f9a6ed5fe2b"
 
@@ -59,8 +58,8 @@ if [ -z "${COMFY_SRC:-}" ]; then
     COMFY_SRC="$SOURCES/ComfyUI"
 fi
 if [ -z "${KSR_SRC:-}" ]; then
-    fetch_source ComfyUI-KSR-Unofficial "$KSR_REPO" "$KSR_COMMIT"
-    KSR_SRC="$SOURCES/ComfyUI-KSR-Unofficial"
+    fetch_source ComfyUI-KandinskySR "$KSR_REPO" "$KSR_COMMIT"
+    KSR_SRC="$SOURCES/ComfyUI-KandinskySR"
 fi
 if [ -z "${INT8_SRC:-}" ]; then
     fetch_source ComfyUI-AppleSilicon-int8-Fast "$INT8_REPO" "$INT8_COMMIT"
@@ -68,7 +67,7 @@ if [ -z "${INT8_SRC:-}" ]; then
 fi
 
 for required in "$COMFY_SRC/main.py" "$COMFY_SRC/requirements.txt" \
-                "$KSR_SRC/__init__.py" "$KSR_SRC/nodes.py" "$KSR_SRC/native/model.py" \
+                "$KSR_SRC/__init__.py" "$KSR_SRC/kandinsky_sr/image/nodes.py" \
                 "$INT8_SRC/__init__.py" "$INT8_SRC/requirements.txt"; do
     if [ ! -e "$required" ]; then
         echo "Missing: $required" >&2
@@ -106,12 +105,11 @@ rsync -a \
     "$COMFY_SRC/" "$STAGE/ComfyUI/"
 mkdir -p "$STAGE/ComfyUI/models/diffusion_models" "$STAGE/ComfyUI/models/vae" "$STAGE/ComfyUI/custom_nodes"
 
-echo "==> Copying the KSR-Unofficial nodes and applying the app's patches"
-KSR_DEST="$STAGE/ComfyUI/custom_nodes/ComfyUI-KSR-Unofficial"
-# The example images, workflows and conversion tools are not needed to run them.
-rsync -a --exclude='/.*' --exclude='/docs' --exclude='/tools' --exclude='/workflows' --exclude='__pycache__' \
-    "$KSR_SRC/" "$KSR_DEST/"
-./scripts/patch_engine.sh "$KSR_DEST"
+echo "==> Copying the KandinskySR nodes"
+# The README media, tests, example workflows and conversion tools are not needed to run them.
+rsync -a --exclude='/.*' --exclude='/assets' --exclude='/tests' --exclude='/tools' \
+    --exclude='/example_workflows' --exclude='__pycache__' \
+    "$KSR_SRC/" "$STAGE/ComfyUI/custom_nodes/ComfyUI-KandinskySR/"
 
 echo "==> Copying the int8-Fast node"
 # Its tests are not needed to run it.

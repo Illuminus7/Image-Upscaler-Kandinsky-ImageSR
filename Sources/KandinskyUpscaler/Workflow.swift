@@ -1,11 +1,11 @@
 import Foundation
 
-/// The upscale graph for one image, in ComfyUI's API format. It is the KSR-Unofficial example
-/// workflow, with the app's own load and save nodes in place of Load Image and Save Image so the
-/// engine reads and writes the user's files where they are:
+/// The upscale graph for one image, in ComfyUI's API format. It is ComfyUI-KandinskySR's example
+/// image workflow with the int8 transformer, with the app's own load and save nodes in place of
+/// Load Image and Save Image so the engine reads and writes the user's files where they are:
 ///
-///   KUPLoadImage (path) ─────────────────────────────┐
-///   KandinskySRModelLoader ──> KandinskySRUpscale <──┘ ──> KUPSaveImage (final path)
+///   KUPLoadImage (path) ───────────────────────────────┐
+///   KandinskyImageSRLoader ──> KandinskyImageSRUpscale <┘ ──> KUPSaveImage (final path)
 ///   VAELoader (FLUX.1 ae) ───┘
 enum KandinskyWorkflow {
     /// The node whose progress bar counts the tiles (encode, transformer and decode, in turn).
@@ -17,19 +17,22 @@ enum KandinskyWorkflow {
                       longSide: Int) -> [String: Any] {
         [
             "1": node("KUPLoadImage", ["path": source.path]),
-            "2": node("KandinskySRModelLoader", [
-                "model_name": KandinskyModels.transformer.name,
-                "weight_dtype": "default",
+            // The node lists files by their path under diffusion_models.
+            "2": node("KandinskyImageSRLoader", [
+                "model": "kandinsky-sr/" + KandinskyModels.transformer.name,
             ]),
             "3": node("VAELoader", ["vae_name": KandinskyModels.vae.name]),
-            upscaleNode: node("KandinskySRUpscale", [
-                "sr_model": link("2", 0),
+            upscaleNode: node("KandinskyImageSRUpscale", [
+                "model": link("2", 0),
                 "vae": link("3", 0),
                 "image": link("1", 0),
-                "upscale_factor": String(scale.rawValue),
+                "scale": "\(scale.rawValue)x",
                 "creativity": creativity,
-                "overlap": 0.25,
+                // One tile per call: more is not faster, and the FLUX VAE's attention for many tiles
+                // at once exceeds what Metal allows in one tensor.
                 "tile_batch_size": 1,
+                // "fast" needs CUDA and Triton; on a Mac the node runs the exact ops either way.
+                "kernels": "exact",
             ]),
             saveNode: node("KUPSaveImage", [
                 "images": link(upscaleNode, 0),

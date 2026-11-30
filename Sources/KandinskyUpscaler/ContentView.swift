@@ -32,6 +32,21 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .foregroundStyle(.white)
         .background(FixedWindow())
+        .alert("Switch to the int8 model", isPresented: $model.showSwitchAlert) {
+            Button("Delete and Download") { model.switchToInt8Models() }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text(switchMessage)
+        }
+    }
+
+    /// The alert shown when the models folder still holds the model of versions 1.x.
+    private var switchMessage: String {
+        String(format: "Kandinsky Upscaler 2.0 uses the int8 version of Kandinsky ImageSR 2.0. The old model in "
+               + "your models folder (%.1f GB) can't be used any more.\n\nIt will be deleted, and the int8 model "
+               + "(%.1f GB) downloaded in its place. The FLUX.1 VAE stays. If another app, such as ComfyUI, "
+               + "uses the old model from this folder, it will no longer find it.",
+               model.legacySizeGB, KandinskyModels.transformer.approxSizeGB)
     }
 
     // MARK: - Header
@@ -251,7 +266,11 @@ struct ContentView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 6) {
-                    if model.modelsFolder != nil && !model.missingModels.isEmpty {
+                    if model.needsSwitch {
+                        Button("Switch to int8") { model.showSwitchAlert = true }
+                            .buttonStyle(AccentTextButtonStyle(color: Palette.yellow))
+                            .disabled(model.isBusy)
+                    } else if model.modelsFolder != nil && !model.missingModels.isEmpty {
                         Button("Download Models") { model.downloadModels() }
                             .buttonStyle(AccentTextButtonStyle(color: Palette.yellow))
                             .disabled(model.isBusy)
@@ -279,10 +298,14 @@ struct ContentView: View {
 
     private var modelStatus: String {
         guard model.modelsFolder != nil else {
-            return "Choose a folder. The model files (about 10.6 GB) download there."
+            return String(format: "Choose a folder. The model files (about %.1f GB) download there.",
+                          KandinskyModels.all.reduce(0) { $0 + $1.approxSizeGB })
+        }
+        if model.needsSwitch {
+            return "The old model is here. Version 2.0 needs the int8 model in its place."
         }
         if model.missingModels.isEmpty {
-            return "Kandinsky ImageSR 2.0 and the FLUX.1 VAE are present."
+            return "Kandinsky ImageSR 2.0 (int8) and the FLUX.1 VAE are present."
         }
         let size = model.missingModels.reduce(0) { $0 + $1.approxSizeGB }
         return String(format: "%d file%@ to download, about %.1f GB.", model.missingModels.count,
@@ -332,6 +355,8 @@ struct ContentView: View {
                 hint("Add the images you want to upscale.")
             } else if model.modelsFolder == nil {
                 hint("Choose a folder for the model files.")
+            } else if model.needsSwitch {
+                hint("Switch to the int8 model to upscale: the old model has to be replaced first.")
             } else if model.pendingCount == 0 {
                 hint("Every image in the list is done. Upscale again to make another version with the current settings.")
             } else {

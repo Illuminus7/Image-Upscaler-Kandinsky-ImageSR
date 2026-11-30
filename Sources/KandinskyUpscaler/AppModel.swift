@@ -51,6 +51,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var modelsFolder: URL?
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var missingModels: [ModelFile] = []
+    /// Model files of versions 1.x in the models folder (see KandinskyModels.legacy).
+    @Published private(set) var legacyFiles: [URL] = []
+    /// Shows the alert that offers to delete the old model and download the int8 one.
+    @Published var showSwitchAlert = false
     /// When the running image started (after any model downloads), for the elapsed time.
     @Published private(set) var itemStartedAt: Date?
     let engineReady = EngineLocation.bundled.isReady
@@ -77,6 +81,8 @@ final class AppModel: ObservableObject {
         ComfyEngine.killOrphans(location: .bundled)
         AppPaths.cleanWorkFolders()
         refreshMissingModels()
+        // A folder set up by version 1.x still holds the old model: offer the switch right away.
+        showSwitchAlert = needsSwitch
 
         // Runs on the main thread before the app exits, so the engine is not left running.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
@@ -96,6 +102,17 @@ final class AppModel: ObservableObject {
 
     var pendingCount: Int { items.filter(\.isPending).count }
     var doneCount: Int { items.filter { if case .done = $0.state { return true } else { return false } }.count }
+
+    /// The models folder holds the old model, which version 2.0 replaces with the int8 one.
+    var needsSwitch: Bool { !legacyFiles.isEmpty }
+
+    /// The old files' total size, for the alert.
+    var legacySizeGB: Double {
+        legacyFiles.reduce(0.0) { total, url in
+            let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int64 ?? 0
+            return total + Double(size) / 1_000_000_000
+        }
+    }
 
     var canUpscale: Bool {
         !items.isEmpty && modelsFolder != nil && engineReady && !isBusy && customLongSideIsValid
@@ -200,6 +217,7 @@ final class AppModel: ObservableObject {
         defaults.set(folder.path, forKey: Keys.modelsFolder)
         refreshMissingModels()
         phase = note.map { .notice($0) } ?? .idle
+        showSwitchAlert = needsSwitch
     }
 
     /// The files go in `diffusion_models/` and `vae/` under the chosen folder. Common mistakes are
@@ -210,6 +228,11 @@ final class AppModel: ObservableObject {
             KandinskyModels.subfolders.contains { fm.fileExists(atPath: folder.appendingPathComponent($0).path) }
         }
         let name = url.lastPathComponent
+        // diffusion_models/kandinsky-sr picked: the models folder is two levels up.
+        if name == "kandinsky-sr" && url.deletingLastPathComponent().lastPathComponent == "diffusion_models" {
+            let models = url.deletingLastPathComponent().deletingLastPathComponent()
+            return (models, "Using “\(models.lastPathComponent)”, the folder that holds diffusion_models.")
+        }
         if KandinskyModels.subfolders.contains(name) {
             let parent = url.deletingLastPathComponent()
             return (parent, "Using “\(parent.lastPathComponent)”, the folder that holds \(name).")
@@ -219,8 +242,8 @@ final class AppModel: ObservableObject {
             return (nested, "Using the models folder inside “\(name)”.")
         }
         if KandinskyModels.all.contains(where: { fm.fileExists(atPath: url.appendingPathComponent($0.name).path) }) {
-            return (url, "Model files sit directly in this folder. They belong in its diffusion_models and vae "
-                         + "subfolders; move them there to avoid downloading them again.")
+            return (url, "Model files sit directly in this folder. They belong in its diffusion_models/kandinsky-sr "
+                         + "and vae subfolders; move them there to avoid downloading them again.")
         }
         return (url, nil)
     }
@@ -228,9 +251,11 @@ final class AppModel: ObservableObject {
     func refreshMissingModels() {
         guard let folder = modelsFolder else {
             missingModels = KandinskyModels.all
+            legacyFiles = []
             return
         }
         missingModels = KandinskyModels.all.filter { !$0.isPresent(in: folder) }
+        legacyFiles = KandinskyModels.legacyFiles(in: folder)
     }
 
     func revealModelsFolder() {
@@ -242,6 +267,10 @@ final class AppModel: ObservableObject {
 
     func downloadModels() {
         guard !isBusy, let folder = modelsFolder else { return }
+        if needsSwitch {
+            showSwitchAlert = true
+            return
+        }
         let id = beginJob()
         jobTask = Task { [self] in
             do {
@@ -262,6 +291,11 @@ final class AppModel: ObservableObject {
     /// upscaled with other settings; each result gets a new file name, nothing is overwritten.
     func startUpscale() {
         guard canUpscale, let folder = modelsFolder else { return }
+        // The old model has to go first; the alert's button deletes it and downloads the new one.
+        if needsSwitch {
+            showSwitchAlert = true
+            return
+        }
         if pendingCount == 0 {
             for index in items.indices { items[index].state = .waiting }
         }
@@ -311,6 +345,25 @@ final class AppModel: ObservableObject {
                 endJob(id, .failed(error.localizedDescription))
             }
         }
+    }
+
+    /// Deletes the old model (and its partial download) from the models folder, then downloads the
+    /// int8 model. The FLUX.1 VAE is the same file in both versions and is kept.
+    func switchToInt8Models() {
+        guard !isBusy, modelsFolder != nil else { return }
+        let fm = FileManager.default
+        for url in legacyFiles {
+            do {
+                try fm.removeItem(at: url)
+            } catch {
+                refreshMissingModels()
+                phase = .failed("The old model could not be deleted: \(error.localizedDescription) "
+                                + "Delete \(url.lastPathComponent) from the models folder yourself, then try again.")
+                return
+            }
+        }
+        refreshMissingModels()
+        downloadModels()
     }
 
     func cancel() {

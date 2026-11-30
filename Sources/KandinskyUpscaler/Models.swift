@@ -54,19 +54,21 @@ func finalSize(width: Int, height: Int, scale: Scale, longSide: Int?) -> (width:
                   : (max(1, Int((Double(w) * ratio).rounded(.toNearestOrEven))), longSide)
 }
 
-/// The two files Kandinsky ImageSR needs, in a ComfyUI models layout:
+/// The two files Kandinsky ImageSR needs, in a ComfyUI models layout (the layout of
+/// PedroMarinhoDev/Kandinsky-SR-ComfyUI, which the ComfyUI-KandinskySR nodes read):
 ///
-/// - the transformer, Kandinsky Lab's release merged into one ComfyUI file (bf16), in `diffusion_models/`;
+/// - the transformer, Kandinsky Lab's release as one ComfyUI file in int8 ConvRot, in
+///   `diffusion_models/kandinsky-sr/`;
 /// - the FLUX.1 VAE (`ae.safetensors`), which is the VAE Kandinsky ImageSR ships with, in `vae/`.
 ///   Black Forest Labs' own copy needs a Hugging Face login; Comfy-Org's copy is the same file
 ///   (same SHA-256) and needs none.
 enum KandinskyModels {
     static let transformer = ModelFile(
-        name: "kandinsky_imagesr_2.0.safetensors",
-        folder: "diffusion_models",
-        remote: "https://huggingface.co/hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial/resolve/main/kandinsky_imagesr_2.0.safetensors",
-        knownSize: 10_250_310_160,
-        knownSHA256: "56e2a496735be188faf8750a21e5221281e0ddf639ae15bf9947d6942c84fc3c")
+        name: "kandinsky_image_sr_2.0_int8_convrot.safetensors",
+        folder: "diffusion_models/kandinsky-sr",
+        remote: "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors",
+        knownSize: 5_135_652_200,
+        knownSHA256: "a9e7029891ae737dca2b91710282ca7316f310ea5f5fd13e45ac13ac737d218f")
 
     static let vae = ModelFile(
         name: "ae.safetensors",
@@ -77,7 +79,20 @@ enum KandinskyModels {
 
     /// Smallest first, so a quick download proves the connection.
     static let all = [vae, transformer]
-    static let subfolders = Set(all.map(\.folder))
+    /// The top-level folders the files go in ("diffusion_models", "vae").
+    static let subfolders = Set(all.map { String($0.folder.split(separator: "/")[0]) })
+
+    /// What versions 1.x used in place of the int8 transformer: the bf16 file from
+    /// hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial (10.25 GB), and its partial download.
+    /// Version 2.0 deletes them when it switches the folder to the int8 file.
+    static let legacyTransformer = "diffusion_models/kandinsky_imagesr_2.0.safetensors"
+    static let legacy = [legacyTransformer, legacyTransformer + ".download"]
+
+    /// The old files present in a models folder.
+    static func legacyFiles(in modelsFolder: URL) -> [URL] {
+        legacy.map { modelsFolder.appendingPathComponent($0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
 }
 
 /// One model file and where it comes from on Hugging Face.

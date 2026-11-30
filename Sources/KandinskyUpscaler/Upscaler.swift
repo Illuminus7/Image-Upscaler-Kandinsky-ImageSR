@@ -85,8 +85,9 @@ enum Upscaler {
 
     // MARK: - Limits
 
-    /// The output must fit in memory: the models (about 11 GB) plus about 65 bytes per output pixel
-    /// while the image is assembled and saved. Measured: 4096×4096 at ×4 (268 MP) peaked at 29 GB.
+    /// The output must fit in memory: the engine with the int8 model (about 10 GB) plus about 40 bytes
+    /// per output pixel while the image is assembled and saved. Measured on an M5 Max: 768×768 at ×4
+    /// (9.4 MP) peaked at 10 GB, 2048×2048 at ×4 (67 MP) at 12 GB.
     private static func checkFits(info: ImageInfo, settings: UpscaleSettings) throws {
         let factor = settings.scale.rawValue
         let outW = info.width * factor, outH = info.height * factor
@@ -96,7 +97,7 @@ enum Upscaler {
             throw AppError("A \(saved.width)×\(saved.height) result is too large for JPEG (65,500 pixels per side at most). "
                            + "Choose PNG, or a smaller final size.")
         }
-        let needed = 12_000_000_000.0 + 65.0 * Double(outW) * Double(outH)
+        let needed = 10_000_000_000.0 + 40.0 * Double(outW) * Double(outH)
         let available = Double(ProcessInfo.processInfo.physicalMemory) * 0.9
         if needed > available {
             let lower = factor == 4 ? " Try ×2, or a smaller image." : " Try a smaller image."

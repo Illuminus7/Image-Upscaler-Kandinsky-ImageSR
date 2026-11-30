@@ -11,6 +11,6 @@ from each project's own repository, copied into the app by `scripts/collect_lice
 | `mtlflashattn.txt` | mtlflashattn | MIT | its README and package metadata say MIT; the project has no licence file, so this is the standard MIT text with its author |
 | `comfyui-workflow-templates.txt` | comfyui-workflow-templates-* | MIT | https://github.com/Comfy-Org/workflow_templates/blob/main/LICENSE |
 
-Packages under Apache-2.0 or GPL-3.0 without a text get the standard text, taken from the engine
-itself (ComfyUI-KSR-Unofficial's `LICENSE-APACHE-2.0`, ComfyUI's `LICENSE`). A package added later
+Packages under Apache-2.0 or GPL-3.0 without a text get the standard text: `Apache-2.0.txt` here,
+or ComfyUI's `LICENSE`. A package added later
 that ships no text and has no entry here stops the build, so it can be added.
