@@ -7,7 +7,9 @@
 A macOS app (Apple Silicon, macOS 14+) that upscales images ×2 or ×4 with
 [Kandinsky ImageSR 2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) by Kandinsky Lab, a 4.5B
 one-step diffusion super-resolution model. It runs on a ComfyUI engine bundled inside the app, with the
-[ComfyUI-KSR-Unofficial](https://github.com/the-aSak/ComfyUI-KSR-Unofficial) nodes, on the Mac's GPU.
+[ComfyUI-KSR-Unofficial](https://github.com/the-aSak/ComfyUI-KSR-Unofficial) nodes and the
+[ComfyUI-AppleSilicon-int8-Fast](https://github.com/Illuminus7/ComfyUI-AppleSilicon-int8-Fast) node, on
+the Mac's GPU.
 
 This is an independent app, not affiliated with or endorsed by Kandinsky Lab. All credit for the model
 goes to Kandinsky Lab.
@@ -53,14 +55,16 @@ Requires Xcode (or the Command Line Tools), [`uv`](https://docs.astral.sh/uv/) a
 The first build downloads about 1 GB: `scripts/build_engine.sh` stages the engine in
 `build/engine-stage` (delete it to stage again):
 
-- a standalone Python 3.13 (fetched by `uv`), with PyTorch 2.15.0, ComfyUI's requirements and
-  pillow-heif (HEIC input);
-- [ComfyUI](https://github.com/Comfy-Org/ComfyUI) at a pinned commit (0.45.0 plus a few commits);
+- a standalone Python 3.13 (fetched by `uv`), with PyTorch 2.15.0, the requirements of ComfyUI and
+  int8-Fast, and pillow-heif (HEIC input);
+- [ComfyUI](https://github.com/Comfy-Org/ComfyUI) 0.46.4, at its pinned release commit;
 - [ComfyUI-KSR-Unofficial](https://github.com/the-aSak/ComfyUI-KSR-Unofficial) at a pinned commit, with one
   patch from `engine_patches/` (applied by `scripts/patch_engine.sh`): the node VAE-encodes and decodes
   8 tiles per call, but on Apple GPUs the VAE's attention for 8 tiles is a tensor of more than INT_MAX
   elements, which MPSGraph refuses ("MPSGraph does not support tensor dims larger than INT_MAX"; any
-  image of more than 7 tiles failed). The patch uses 2 tiles per call on Apple GPUs.
+  image of more than 7 tiles failed). The patch uses 2 tiles per call on Apple GPUs;
+- [ComfyUI-AppleSilicon-int8-Fast](https://github.com/Illuminus7/ComfyUI-AppleSilicon-int8-Fast) 1.4.0,
+  at a pinned commit: Metal kernels and memory handling for ComfyUI on Apple Silicon.
 
 ## How it works
 
@@ -77,7 +81,7 @@ use it where small print has to be exact.
 ## License
 
 The app's own code is under the [MIT License](LICENSE). The built app bundles ComfyUI (GPL-3.0),
-ComfyUI-KSR-Unofficial (MIT, with Apache-2.0 parts), PyTorch (BSD-3-Clause), Python (PSF License) and
+ComfyUI-KSR-Unofficial (MIT, with Apache-2.0 parts), ComfyUI-AppleSilicon-int8-Fast (MIT), PyTorch (BSD-3-Clause), Python (PSF License) and
 the Python packages ComfyUI installs, each under its own licence. Their licence texts are in the app,
 in `Contents/Resources/Licenses`, with `THIRD-PARTY-NOTICES.txt` listing each part, its licence and
 where its source is (the DMG carries a copy of the notices). `scripts/collect_licenses.sh` gathers them

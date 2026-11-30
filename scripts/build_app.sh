@@ -15,7 +15,7 @@ SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 STAGE="build/engine-stage"
 
-# Stages the engine once (Python, PyTorch, ComfyUI, the KSR nodes). Skipped when already staged.
+# Stages the engine once (Python, PyTorch, ComfyUI, the KSR nodes, int8-Fast). Skipped when already staged.
 ./scripts/build_engine.sh
 # The app's patches to the KSR nodes (also brings an engine staged before a patch was added up to date).
 ./scripts/patch_engine.sh
@@ -23,6 +23,7 @@ STAGE="build/engine-stage"
 # Refuse to bundle an engine that is incomplete, or that carries a copied virtualenv.
 for required in "$STAGE/python/bin/python3" "$STAGE/ComfyUI/main.py" \
                 "$STAGE/ComfyUI/custom_nodes/ComfyUI-KSR-Unofficial/nodes.py" \
+                "$STAGE/ComfyUI/custom_nodes/ComfyUI-AppleSilicon-int8-Fast/__init__.py" \
                 "EngineAddons/KandinskyUpscalerApp/__init__.py"; do
     [ -e "$required" ] || { echo "Engine is incomplete, missing: $required" >&2; exit 1; }
 done

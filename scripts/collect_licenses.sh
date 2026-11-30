@@ -18,7 +18,7 @@ SOURCES="build/sources"
 PY="$STAGE/python/bin/python3"
 
 # The pinned commits, from the script that stages the engine.
-eval "$(grep -E '^(COMFY|KSR)_(REPO|COMMIT)=' scripts/build_engine.sh)"
+eval "$(grep -E '^(COMFY|KSR|INT8)_(REPO|COMMIT)=' scripts/build_engine.sh)"
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -77,6 +77,10 @@ KSR="$STAGE/ComfyUI/custom_nodes/ComfyUI-KSR-Unofficial"
 mkdir -p "$OUT/ComfyUI" "$OUT/ComfyUI-KSR-Unofficial"
 cp "$STAGE/ComfyUI/LICENSE" "$OUT/ComfyUI/LICENSE"
 cp "$KSR/LICENSE" "$KSR/LICENSE-APACHE-2.0" "$KSR/NOTICE.md" "$OUT/ComfyUI-KSR-Unofficial/"
+INT8="$STAGE/ComfyUI/custom_nodes/ComfyUI-AppleSilicon-int8-Fast"
+mkdir -p "$OUT/ComfyUI-AppleSilicon-int8-Fast"
+cp "$INT8/LICENSE" "$OUT/ComfyUI-AppleSilicon-int8-Fast/LICENSE"
+INT8_VERSION="$(sed -nE 's/^version = "(.*)"/\1/p' "$INT8/pyproject.toml")"
 
 # --- Python packages (written by the engine's own Python, which knows what is installed)
 packages="$("$PY" -I -B scripts/collect_licenses.py "$OUT" ThirdPartyLicenses \
@@ -109,6 +113,10 @@ ComfyUI-KSR-Unofficial  (MIT, with Apache-2.0 parts)
     Changed by this app with one patch (engine_patches/ in the app's source): the VAE handles
     2 tiles per call on Apple GPUs instead of 8.
     Licence texts: Licenses/ComfyUI-KSR-Unofficial/ (LICENSE, LICENSE-APACHE-2.0, NOTICE.md)
+
+ComfyUI-AppleSilicon-int8-Fast $INT8_VERSION  (MIT)
+    Source: ${INT8_REPO%.git}/tree/$INT8_COMMIT
+    Licence text: Licenses/ComfyUI-AppleSilicon-int8-Fast/LICENSE
 
 KandinskyUpscalerApp (the app's own ComfyUI add-on)  (MIT, the app's licence)
     Contents/Resources/Engine/ComfyUI/custom_nodes/KandinskyUpscalerApp

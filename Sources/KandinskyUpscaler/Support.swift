@@ -42,7 +42,8 @@ enum AppPaths {
 
 /// The ComfyUI engine that ships inside the app bundle:
 ///   Resources/Engine/python      standalone Python 3.13 with PyTorch and ComfyUI's requirements
-///   Resources/Engine/ComfyUI     ComfyUI, with custom_nodes/ComfyUI-KSR-Unofficial and
+///   Resources/Engine/ComfyUI     ComfyUI, with custom_nodes/ComfyUI-KSR-Unofficial,
+///                                custom_nodes/ComfyUI-AppleSilicon-int8-Fast and
 ///                                custom_nodes/KandinskyUpscalerApp
 struct EngineLocation {
     let comfyDir: URL
@@ -59,6 +60,7 @@ struct EngineLocation {
         return fm.fileExists(atPath: comfyDir.appendingPathComponent("main.py").path)
             && fm.isExecutableFile(atPath: python.path)
             && fm.fileExists(atPath: comfyDir.appendingPathComponent("custom_nodes/ComfyUI-KSR-Unofficial").path)
+            && fm.fileExists(atPath: comfyDir.appendingPathComponent("custom_nodes/ComfyUI-AppleSilicon-int8-Fast").path)
             && fm.fileExists(atPath: comfyDir.appendingPathComponent("custom_nodes/KandinskyUpscalerApp").path)
     }
 }

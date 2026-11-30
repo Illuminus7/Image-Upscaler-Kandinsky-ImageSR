@@ -28,10 +28,13 @@ KNOWN = {
     "spandrel": ("MIT", extra / "spandrel.txt", None),
     "trampoline": ("MIT", extra / "trampoline.txt", None),
     "pyopengl": ("BSD-3-Clause", extra / "pyopengl.txt", None),
+    "mtlflashattn": ("MIT", extra / "mtlflashattn.txt", None),
     "sentencepiece": ("Apache-2.0", apache, None),
     "tokenizers": ("Apache-2.0", apache, None),
     "comfyui-frontend-package": ("GPL-3.0", gpl, "https://github.com/Comfy-Org/ComfyUI_frontend"),
 }
+# Projects that state their licence but publish no text of it (see ThirdPartyLicenses/README.md).
+NO_PROJECT_TEXT = {"mtlflashattn"}
 
 
 def canonical(name):
@@ -102,8 +105,12 @@ for name in sorted(dists):
         source = url or source
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(text, dest / "LICENSE")
-        copied.append("LICENSE (from the project's repository; the package ships none)"
-                      if text.parent == extra else f"LICENSE (the standard {label} text; the package ships none)")
+        if name in NO_PROJECT_TEXT:
+            copied.append(f"LICENSE (the standard {label} text with its author; the project publishes none)")
+        elif text.parent == extra:
+            copied.append("LICENSE (from the project's repository; the package ships none)")
+        else:
+            copied.append(f"LICENSE (the standard {label} text; the package ships none)")
 
     lines = [f"{md['Name']} {dist.version}  ({label or 'see the licence text'})"]
     if source:

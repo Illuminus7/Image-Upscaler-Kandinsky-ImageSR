@@ -8,6 +8,7 @@ from each project's own repository, copied into the app by `scripts/collect_lice
 | `spandrel.txt` | spandrel | MIT | https://github.com/chaiNNer-org/spandrel/blob/main/LICENSE |
 | `trampoline.txt` | trampoline | MIT | https://gitlab.com/ferreum/trampoline/-/blob/master/LICENSE |
 | `pyopengl.txt` | PyOpenGL | BSD-3-Clause | https://github.com/mcfletch/pyopengl/blob/master/license.txt |
+| `mtlflashattn.txt` | mtlflashattn | MIT | its README and package metadata say MIT; the project has no licence file, so this is the standard MIT text with its author |
 | `comfyui-workflow-templates.txt` | comfyui-workflow-templates-* | MIT | https://github.com/Comfy-Org/workflow_templates/blob/main/LICENSE |
 
 Packages under Apache-2.0 or GPL-3.0 without a text get the standard text, taken from the engine
