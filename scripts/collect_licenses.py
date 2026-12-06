@@ -31,6 +31,7 @@ KNOWN = {
     "mtlflashattn": ("MIT", extra / "mtlflashattn.txt", None),
     "sentencepiece": ("Apache-2.0", apache, None),
     "tokenizers": ("Apache-2.0", apache, None),
+    "kernels": ("Apache-2.0", apache, "https://github.com/huggingface/kernels"),
     "comfyui-frontend-package": ("GPL-3.0", gpl, "https://github.com/Comfy-Org/ComfyUI_frontend"),
 }
 # Projects that state their licence but publish no text of it (see ThirdPartyLicenses/README.md).

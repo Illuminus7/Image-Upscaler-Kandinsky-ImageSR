@@ -8,7 +8,8 @@
 # The bundled Python (python-build-standalone) has OpenSSL, SQLite, libffi, zlib, Tcl/Tk and more
 # built in; their texts are only in the release's "full" archive, so that archive is downloaded
 # once (about 60 MB), checked against the release's SHA256SUMS, and its licences kept in
-# build/sources.
+# build/sources. The archive is zstd-compressed; it is unpacked with the zstandard package
+# (installed into a temporary folder), so the zstd tool isn't needed.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -40,11 +41,23 @@ if [ ! -f "$PBS_LICENSES/.complete" ] || [ ! -f "$PBS_LICENSES/PYTHON.json" ]; t
         echo "The Python archive does not match the release's SHA256SUMS." >&2
         exit 1
     fi
-    mkdir -p "$tmp/x"
-    tar -xf "$tmp/full.tar.zst" -C "$tmp/x" python/licenses python/PYTHON.json
+    "$PY" -I -B -m pip install --quiet --no-cache-dir --no-compile --disable-pip-version-check \
+        --target "$tmp/zstd" "zstandard==0.26.0"
     rm -rf "$PBS_LICENSES"
     mkdir -p "$PBS_LICENSES"
-    cp "$tmp/x/python/licenses/"* "$tmp/x/python/PYTHON.json" "$PBS_LICENSES/"
+    "$PY" -I -B - "$tmp/zstd" "$tmp/full.tar.zst" "$PBS_LICENSES" <<'EOF2'
+import sys, tarfile
+from pathlib import Path
+lib, archive, dest = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+sys.path.insert(0, lib)
+import zstandard
+with open(archive, "rb") as f, zstandard.ZstdDecompressor().stream_reader(f) as stream, \
+        tarfile.open(fileobj=stream, mode="r|") as tar:
+    for member in tar:
+        if member.isfile() and (member.name == "python/PYTHON.json"
+                                or member.name.startswith("python/licenses/")):
+            (dest / Path(member.name).name).write_bytes(tar.extractfile(member).read())
+EOF2
     rm -rf "$tmp"
     touch "$PBS_LICENSES/.complete"
 fi

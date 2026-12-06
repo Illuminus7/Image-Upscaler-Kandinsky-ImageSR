@@ -19,7 +19,7 @@ for script in "$PY_DIR"/bin/*; do
     fi
 done
 
-# 2. Python's build settings record where uv unpacked it. Put back the standalone build's
+# 2. Python's build settings may record where it was unpacked (uv did). Put back the standalone build's
 #    own placeholder prefix (/install); Python finds its real location at run time.
 /usr/bin/python3 - "$STAGE" "$PY_DIR"/lib/python3*/_sysconfigdata_*.py <<'EOF'
 import re, sys
@@ -32,7 +32,7 @@ for path in files:
         open(path, "w").write(cleaned)
 EOF
 
-# 3. The Python library's install name is the folder uv unpacked it into. Nothing links to it
+# 3. The Python library's install name may be the folder it was unpacked into. Nothing links to it
 #    by that name (the python3 executable is self-contained), so use a neutral one.
 for lib in "$PY_DIR"/lib/libpython3*.dylib; do
     [ -L "$lib" ] && continue

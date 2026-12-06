@@ -51,7 +51,7 @@ goes to Kandinsky Lab.
 
 ## Build
 
-Requires Xcode (or the Command Line Tools), [`uv`](https://docs.astral.sh/uv/) and git.
+Requires Xcode (or the Command Line Tools) and git.
 
 ```bash
 ./scripts/build_app.sh       # builds build/Kandinsky Upscaler.app
@@ -61,8 +61,10 @@ Requires Xcode (or the Command Line Tools), [`uv`](https://docs.astral.sh/uv/) a
 The first build downloads about 1 GB: `scripts/build_engine.sh` stages the engine in
 `build/engine-stage` (delete it to stage again):
 
-- a standalone Python 3.13 (fetched by `uv`), with PyTorch 2.15.0, the requirements of ComfyUI and
-  int8-Fast, and pillow-heif (HEIC input);
+- a standalone Python 3.13.18 ([python-build-standalone](https://github.com/astral-sh/python-build-standalone)
+  20261124), with PyTorch 2.15.0, the requirements of ComfyUI and int8-Fast, and pillow-heif (HEIC
+  input), each at the version listed in `scripts/engine-requirements.txt`, the versions the app was
+  tested with;
 - [ComfyUI](https://github.com/Comfy-Org/ComfyUI) 0.46.4, at its pinned release commit;
 - [ComfyUI-KandinskySR](https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR) 1.0.0, at a pinned commit:
   Kandinsky ImageSR 2.0 as native ComfyUI nodes, which load the int8 ConvRot model;
