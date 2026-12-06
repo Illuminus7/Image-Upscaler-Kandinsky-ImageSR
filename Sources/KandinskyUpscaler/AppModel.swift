@@ -55,6 +55,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var legacyFiles: [URL] = []
     /// Shows the alert that offers to delete the old model and download the int8 one.
     @Published var showSwitchAlert = false
+    /// Whether files are being dragged over the images card. Kept here rather than in a SwiftUI
+    /// @State, which newer SDKs implement as a macro whose plugin only full Xcode ships.
+    @Published var dropTargeted = false
     /// When the running image started (after any model downloads), for the elapsed time.
     @Published private(set) var itemStartedAt: Date?
     let engineReady = EngineLocation.bundled.isReady

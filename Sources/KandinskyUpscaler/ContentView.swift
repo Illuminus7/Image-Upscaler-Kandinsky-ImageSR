@@ -15,7 +15,6 @@ enum Palette {
 
 struct ContentView: View {
     @ObservedObject var model: AppModel
-    @State private var dropTargeted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -102,16 +101,16 @@ struct ContentView: View {
         }
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(dropTargeted ? Palette.yellow : .clear, lineWidth: 2)
+                .strokeBorder(model.dropTargeted ? Palette.yellow : .clear, lineWidth: 2)
         )
-        .onDrop(of: [UTType.fileURL.identifier], isTargeted: $dropTargeted, perform: handleDrop)
+        .onDrop(of: [UTType.fileURL.identifier], isTargeted: $model.dropTargeted, perform: handleDrop)
     }
 
     private var dropZone: some View {
         VStack(spacing: 8) {
             Image(systemName: "photo.badge.plus")
                 .font(.system(size: 28))
-                .foregroundStyle(dropTargeted ? Palette.yellow : .white.opacity(0.5))
+                .foregroundStyle(model.dropTargeted ? Palette.yellow : .white.opacity(0.5))
             Text("Drop images here")
                 .font(.headline)
             Text("PNG, JPEG, HEIC, TIFF, WebP or BMP")
@@ -125,7 +124,7 @@ struct ContentView: View {
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
-                .foregroundStyle(.white.opacity(dropTargeted ? 0.0 : 0.15))
+                .foregroundStyle(.white.opacity(model.dropTargeted ? 0.0 : 0.15))
         )
     }
 
